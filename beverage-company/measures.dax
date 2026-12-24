@@ -1,0 +1,35 @@
+// Beverage company sales model
+// Dalal Abuhaddah
+//
+// Star schema: Sales links to Customers, Product, Date and USD-CAD Exchange Rates.
+
+// Revenue in US dollars: quantity x unit price
+Sales USD =
+SUMX (
+    'Sales',
+    [Sales Qty] * RELATED ( 'Product'[Per Unit Sales price] )
+)
+
+// Revenue in Canadian dollars, at the exchange rate on the day of the sale
+Sales CAD =
+SUMX (
+    'Sales',
+    [Sales Qty]
+        * RELATED ( 'Product'[Per Unit Sales price] )
+        * RELATED ( 'USD-CAD Exchange Rates'[CAD] )
+)
+
+// Production cost converted to US dollars, at the exchange rate on the day of the sale
+Cost of Sales USD =
+SUMX (
+    'Sales',
+    [Sales Qty]
+        * RELATED ( 'Product'[Per Unit Cost to make] )
+        * RELATED ( 'USD-CAD Exchange Rates'[USD] )
+)
+
+Gross Profit =
+[Sales USD] - [Cost of Sales USD]
+
+Gross Profit Margin =
+( [Sales USD] - [Cost of Sales USD] ) / [Sales USD]
