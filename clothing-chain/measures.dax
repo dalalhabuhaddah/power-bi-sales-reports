@@ -1,0 +1,64 @@
+// Clothing chain market analysis
+// Dalal Abuhaddah
+//
+// The R-squared measures in the report came from Power BI's built-in
+// correlation quick measure, so they are not repeated here.
+
+// ---- Table: average purchases per state ----------------------------------
+Regression Table =
+SUMMARIZE (
+    'Customer List',
+    'Customer List'[State],
+    "Y", AVERAGE ( 'Customer List'[Last 6 Months Purchases] )
+)
+
+// ---- Columns in Regression Table -----------------------------------------
+X   = RELATED ( 'Avg Income by State'[Average Income] )
+XY  = 'Regression Table'[X] * 'Regression Table'[Y]
+X^2 = 'Regression Table'[X] ^ 2
+Y^2 = 'Regression Table'[Y] ^ 2
+
+// ---- Linear regression: Y = m * X + b ------------------------------------
+n       = COUNTROWS ( 'Regression Table' )
+sum_x   = SUM ( 'Regression Table'[X] )
+sum_y   = SUM ( 'Regression Table'[Y] )
+sum_xy  = SUM ( 'Regression Table'[XY] )
+sum_x^2 = SUM ( 'Regression Table'[X^2] )
+sum_y^2 = SUM ( 'Regression Table'[Y^2] )
+
+// Slope
+m =
+DIVIDE (
+    [n] * [sum_xy] - [sum_x] * [sum_y],
+    [n] * [sum_x^2] - [sum_x] ^ 2
+)
+
+// Intercept
+b =
+DIVIDE (
+    [sum_y] * [sum_x^2] - [sum_x] * [sum_xy],
+    [n] * [sum_x^2] - [sum_x] ^ 2
+)
+
+// ---- Columns in Customer List --------------------------------------------
+// Result of the regression: purchases = 0.0107 * income - 722.14
+// Turned around, it estimates income from purchases.
+Predicted Income =
+DIVIDE ( -722.14 - 'Customer List'[Last 6 Months Purchases], -0.0107 )
+
+// Suggest a product by estimated income
+Product Recommendation =
+VAR PredictedIncome = 'Customer List'[Predicted Income]
+RETURN
+    IF (
+        PredictedIncome < 75000, "Shirt",
+        IF ( PredictedIncome < 100000, "Sweater", "Leather Bag" )
+    )
+
+// ---- Product Inventory ---------------------------------------------------
+// Price group for each product (column)
+Product Category by Price =
+IF (
+    [Current Price] < 300, "Low",
+    IF ( [Current Price] < 700, "Medium", "High" )
+)
